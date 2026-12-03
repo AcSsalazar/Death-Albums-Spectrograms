@@ -34,7 +34,8 @@ LOG_FMIN = 30.0          # Hz, bottom of the log-frequency display for STFT
 def bin_frequencies(tl: AlbumTimeline) -> np.ndarray:
     """Centre frequency (Hz) of each row of the timeline."""
     if tl.kind == "mel":
-        return librosa.mel_frequencies(n_mels=tl.n_mels, fmin=0.0, fmax=tl.sample_rate / 2)
+        # Centres of the Mel filters: librosa spaces n_mels + 2 edges and drops the outer two
+        return librosa.mel_frequencies(n_mels=tl.n_mels + 2, fmin=0.0, fmax=tl.sample_rate / 2)[1:-1]
     return librosa.fft_frequencies(sr=tl.sample_rate, n_fft=tl.n_fft)
 
 
