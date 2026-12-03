@@ -1,0 +1,21 @@
+# Where the audio lives and where the images go.
+# Override without editing this file:
+#   DEATH_AUDIO_ROOT=/path/to/Death\ Discography  DEATH_OUTPUT=/path/to/output
+#   or --root / --out on the command line.
+root: "D:/Audio Databases/Death Discography"
+output: "D:/Audio Databases/Death Album Spectrograms"
+
+# Colour map for every album (any matplotlib colormap name).
+# Using the same one for all keeps the seven pictures comparable.
+cmap: twilight
+
+# The album folder is found by its number prefix ("6-symbolic" for 6).
+# Add `folder: <name>` to an album if its folder is named differently.
+albums:
+  - { number: 1, title: Scream Bloody Gore,          year: 1987 }
+  - { number: 2, title: Leprosy,                     year: 1988 }
+  - { number: 3, title: Spiritual Healing,           year: 1990 }
+  - { number: 4, title: Human,                       year: 1991 }
+  - { number: 5, title: Individual Thought Patterns, year: 1993 }
+  - { number: 6, title: Symbolic,                    year: 1995 }
+  - { number: 7, title: The Sound of Perseverance,   year: 1998 }

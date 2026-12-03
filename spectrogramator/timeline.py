@@ -130,9 +130,9 @@ def build_timeline(tracks: Sequence[Track], kind: Kind = "mel", width: int | Non
     ref = reference_power(sr, kind, n_fft, hop_length, n_mels)
 
     columns, spans, col, start_s = [], [], 0, 0.0
-    for t in tracks:
+    for i, t in enumerate(tracks, 1):
         if verbose:
-            print(f"  {t.number:>2}. {t.title}")
+            print(f"  computing {i}/{len(tracks)}: {t.title}", flush=True)
         y, _ = librosa.load(str(t.path), sr=sr, mono=True, dtype=np.float32)
         power = average_columns(_power_spectrogram(y, sr, kind, n_fft, hop_length, n_mels),
                                 frames_per_column)
