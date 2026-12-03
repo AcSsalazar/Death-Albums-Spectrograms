@@ -1,8 +1,9 @@
-"""Turning an album timeline into images.
+"""Turning an album timeline (or an album's average song) into images.
 
-- poster():    the spectrogram alone, edge to edge, no axes or text.
-- annotated(): the same picture with time, frequency, song boundaries,
-               song titles and a dB colour bar.
+- poster():            the spectrogram alone, edge to edge, no axes or text.
+- annotated():         a timeline with time, frequency, song boundaries,
+                       song titles and a dB colour bar.
+- annotated_average(): the average song with its axes.
 
 Only the display changes here: the values come untouched from the timeline.
 For STFT timelines the frequency axis is shown on a log scale (as in the
@@ -146,5 +147,86 @@ def annotated(tl: AlbumTimeline, path: str | Path, title: str = "", cmap: str = 
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, facecolor=bg)
+    plt.close(fig)
+    return path
+
+
+# ─── Average song ────────────────────────────────────────────────────────────
+
+def annotated_average(avg, path: str | Path, title: str = "", cmap: str = DEFAULT_CMAP,
+                      width_in: float = 16.0, height_in: float = 8.0, dpi: int = 150) -> Path:
+    """The average song with its axes.
+
+    align="stretch": x is the position inside each song (0–100 %).
+    align="start":   x is real time, with a strip below showing how many songs
+                     are still playing (and therefore averaged) at each moment.
+    """
+    rows, freqs = display_rows(avg)
+    n_cols = avg.db.shape[1]
+    fg, bg = "#e8e8e8", "#0c0c0e"
+
+    if avg.align == "start":
+        fig, (ax, ax2) = plt.subplots(2, 1, figsize=(width_in, height_in), dpi=dpi, facecolor=bg,
+                                      sharex=True, gridspec_kw={"height_ratios": [9, 1], "hspace": 0.05})
+    else:
+        fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=dpi, facecolor=bg)
+        ax2 = None
+    ax.set_facecolor(bg)
+    im = ax.imshow(rows, origin="lower", aspect="auto", cmap=cmap, vmin=-avg.top_db, vmax=0,
+                   extent=(0, n_cols, 0, rows.shape[0]), interpolation="nearest")
+
+    # x axis
+    if avg.align == "stretch":
+        ticks = np.linspace(0, n_cols, 5)
+        ax.set_xticks(ticks)
+        ax.set_xticklabels([f"{p}%" for p in (0, 25, 50, 75, 100)])
+        ax.set_xlabel("Position in each song", color=fg)
+    else:
+        total_s = n_cols * avg.seconds_per_column
+        step = 60 if total_s > 300 else 30 if total_s > 90 else 10
+        tick_s = np.arange(0, total_s, step)
+        target = ax2
+        target.set_xticks(tick_s / avg.seconds_per_column)
+        target.xaxis.set_major_formatter(FuncFormatter(lambda c, _p: _mmss(c * avg.seconds_per_column)))
+        target.set_facecolor(bg)
+        target.fill_between(np.arange(n_cols), avg.songs_per_column, step="post", color=fg, alpha=0.6, lw=0)
+        target.set_ylim(0, avg.n_songs)
+        target.set_yticks([avg.n_songs])
+        target.set_ylabel("songs", color=fg, fontsize=8, rotation=0, ha="right", va="center")
+        target.set_xlabel("Time from the start of each song", color=fg)
+        target.tick_params(colors=fg, labelsize=9)
+        for spine in target.spines.values():
+            spine.set_visible(False)
+
+    # Frequency axis
+    hz_ticks, positions = [], []
+    for f in (50, 100, 250, 500, 1000, 2000, 4000, 8000, 16000):
+        if not freqs[0] <= f <= freqs[-1]:
+            continue
+        pos = float(np.interp(f, freqs, np.arange(len(freqs))))
+        if positions and pos - positions[-1] < 0.04 * len(freqs):
+            continue
+        hz_ticks.append(f)
+        positions.append(pos)
+    ax.set_yticks(positions)
+    ax.set_yticklabels([f"{f // 1000} kHz" if f >= 1000 else f"{f} Hz" for f in hz_ticks])
+    ax.set_ylabel("Frequency (Mel)" if avg.kind == "mel" else "Frequency (log)", color=fg)
+    ax.tick_params(colors=fg, labelsize=9)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+
+    how = "every song stretched to the same length" if avg.align == "stretch" \
+        else "songs aligned at the start, averaged while they play"
+    fig.suptitle(f"{title}\nThe average song of {avg.n_songs} tracks: {how}" if title else how,
+                 color=fg, fontsize=14, x=0.01, ha="left", y=0.99)
+
+    cbar = fig.colorbar(im, ax=[ax] if ax2 is None else [ax, ax2], pad=0.01, fraction=0.025)
+    cbar.set_label("dB (0 = full-scale sine)", color=fg)
+    cbar.ax.tick_params(colors=fg, labelsize=8)
+    cbar.outline.set_visible(False)
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, facecolor=bg, bbox_inches="tight")
     plt.close(fig)
     return path
