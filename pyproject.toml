@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spectrogramator"
+version = "0.1.0"
+description = "One long spectrogram per album: Death's discography, song by song"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Andrés Salazar" }]
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.24", "librosa>=0.10", "soundfile>=0.12", "matplotlib>=3.7", "pillow>=10.0", "pyyaml>=6.0"]
+
+[project.scripts]
+spectrogramator = "spectrogramator.__main__:main"
+
+[tool.setuptools]
+packages = ["spectrogramator"]

@@ -43,17 +43,60 @@ Death Discography/
 > format so it can't be committed by accident. Only the generated images are
 > published here.
 
+## How it works
+
+1. **Tracks in order.** Every WAV/FLAC file in the album folder is read in
+   tracklist order, using the number at the start of its name.
+2. **One spectrogram per song,** at the CD's own sample rate (44.1 kHz), mixed
+   down to mono: Mel (128 bands, closer to how we hear) or linear STFT.
+3. **Side by side.** The songs are joined in order. A full album is
+   ~230,000 frames wide, so neighbouring frames are averaged to fit the image
+   width (6,000 columns by default, about 0.4 s each). Columns never mix two
+   songs, and each song keeps its real share of the running time.
+4. **One colour scale for all seven albums.** Loudness is measured against
+   a fixed reference (a full-scale 1 kHz sine is 0 dB), not each album's own
+   peak, so the pictures can be compared side by side.
+
+Each album gives two images:
+
+- **Poster:** the spectrogram alone, edge to edge.
+- **Annotated:** the same picture with time, frequency, song boundaries,
+  song titles and a dB colour bar.
+
+## Usage
+
+```bash
+pip install -e .
+
+# Where the audio lives is set in albums.yaml (or --root / DEATH_AUDIO_ROOT)
+python -m spectrogramator tracks 6                 # list Symbolic's tracks
+python -m spectrogramator render 6                 # poster + annotated image
+python -m spectrogramator render 3 6 --kind stft   # several albums, linear STFT
+python -m spectrogramator render --all             # the whole discography
+python -m spectrogramator render 6 --cmap magma    # try another colour map
+```
+
+The computed timeline is cached next to the images (`.npz`), so trying a
+different colour map takes seconds and doesn't touch the audio again. Use
+`--recompute` to rebuild it.
+
+| Option | Default | |
+|---|---|---|
+| `--kind` | `mel` | `mel` or `stft` |
+| `--width` | `6000` | image width in columns; `0` keeps every frame |
+| `--height` | `1200` | poster height in pixels |
+| `--cmap` | `twilight` | any [matplotlib colormap](https://matplotlib.org/stable/gallery/color/colormap_reference.html) |
+
+> `twilight` is a *cyclic* colour map: its two ends are the same colour, so
+> silence (−80 dB) and the loudest passages (0 dB) both come out near white.
+> For a scale where brighter always means louder, try `magma`, `inferno` or
+> `cividis`.
+
 ## Status
 
 Work in progress. [`spectrogramator.ipynb`](spectrogramator.ipynb) is the
-original exploration (one averaged spectrogram per album); the album timeline
-approach described above is the direction the project is moving in.
-
-## Setup
-
-```bash
-pip install -r requirements.txt
-```
+original exploration (one averaged spectrogram per album); the
+`spectrogramator` package is the album-timeline version.
 
 ## License
 
