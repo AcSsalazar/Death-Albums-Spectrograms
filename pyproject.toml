@@ -17,3 +17,10 @@ spectrogramator = "spectrogramator.__main__:main"
 
 [tool.setuptools]
 packages = ["spectrogramator"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
