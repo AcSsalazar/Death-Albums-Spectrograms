@@ -126,7 +126,7 @@ def build_timeline(tracks: Sequence[Track], kind: Kind = "mel", width: int | Non
     sr = tracks[0].sample_rate            # every track is loaded at this rate
 
     total_frames = sum(_frames(round(t.duration_s * sr), hop_length) for t in tracks)
-    frames_per_column = 1 if width is None else max(1, math.ceil(total_frames / width))
+    frames_per_column = 1 if width is None else max(1, total_frames // width)
     ref = reference_power(sr, kind, n_fft, hop_length, n_mels)
 
     columns, spans, col, start_s = [], [], 0, 0.0
