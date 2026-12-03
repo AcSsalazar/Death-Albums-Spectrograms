@@ -1,0 +1,34 @@
+# ── Audio: never commit it ───────────────────────────────────────────────────
+# The tracks are rips of commercially released albums. Only the generated
+# spectrogram images belong in this repository.
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.aiff
+*.aif
+*.cue
+*.log
+
+# Local audio / output folders
+audio/
+discography/
+output/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
