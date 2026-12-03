@@ -39,3 +39,13 @@ def test_render_a_folder_path(album, tmp_path):
     out = tmp_path / "out"
     run(album, out, "render", str(album), "--width", "200", "--kind", "stft")
     assert (out / "6-synthetic" / "6-synthetic_stft_twilight_poster.png").exists()
+
+
+def test_render_average_both_alignments(album, tmp_path):
+    out = tmp_path / "out"
+    for align in ("stretch", "start"):
+        run(album, out, "render", "6", "--mode", "average", "--align", align, "--width", "150")
+        folder = out / "6-symbolic"
+        assert (folder / f"6-symbolic_average-{align}_mel_twilight_poster.png").exists()
+        assert (folder / f"6-symbolic_average-{align}_mel_twilight_annotated.png").exists()
+        assert (folder / f"6-symbolic_average-{align}_mel_w150.npz").exists()

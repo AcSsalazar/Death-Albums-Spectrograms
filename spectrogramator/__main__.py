@@ -5,6 +5,8 @@
     python -m spectrogramator render 3 6 --kind stft   # several albums, linear STFT
     python -m spectrogramator render --all             # the whole discography
     python -m spectrogramator render 6 --cmap magma    # re-colour from the cache (no audio needed)
+    python -m spectrogramator render 6 --mode average                 # the average song, stretched (A)
+    python -m spectrogramator render 6 --mode average --align start   # averaged while they play (B)
 
 An album can be given by its number in albums.yaml or as a folder path.
 """
@@ -22,7 +24,8 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from spectrogramator.render import annotated, poster
+from spectrogramator.average import AlbumAverage, build_average
+from spectrogramator.render import annotated, annotated_average, poster
 from spectrogramator.timeline import AlbumTimeline, TrackSpan, build_timeline
 from spectrogramator.tracks import list_tracks
 
@@ -79,6 +82,18 @@ def save_cache(tl: AlbumTimeline, path: Path) -> None:
                         spans=json.dumps([asdict(s) for s in tl.spans]))
 
 
+def save_average_cache(avg: AlbumAverage, path: Path) -> None:
+    meta = {k: v for k, v in asdict(avg).items() if k not in ("db", "songs_per_column", "titles")}
+    np.savez_compressed(path, db=avg.db, songs_per_column=avg.songs_per_column,
+                        meta=json.dumps(meta), titles=json.dumps(avg.titles))
+
+
+def load_average_cache(path: Path) -> AlbumAverage:
+    data = np.load(path)
+    return AlbumAverage(db=data["db"], songs_per_column=data["songs_per_column"],
+                        titles=json.loads(str(data["titles"])), **json.loads(str(data["meta"])))
+
+
 def load_cache(path: Path) -> AlbumTimeline:
     data = np.load(path)
     meta = json.loads(str(data["meta"]))
@@ -106,9 +121,12 @@ def cmd_render(args, cfg) -> None:
         name = album_name(album)
         out_dir = cfg["output"] / name
         out_dir.mkdir(parents=True, exist_ok=True)
-        cache = out_dir / f"{name}_{args.kind}_w{args.width or 'full'}.npz"
-
         print(f"\n== {album_label(album)}")
+        if args.mode == "average":
+            render_average(args, album, name, out_dir, cmap)
+            continue
+
+        cache = out_dir / f"{name}_{args.kind}_w{args.width or 'full'}.npz"
         if cache.exists() and not args.recompute:
             print(f"Using cached timeline {cache.name} (--recompute to rebuild from the audio)")
             tl = load_cache(cache)
@@ -120,6 +138,21 @@ def cmd_render(args, cfg) -> None:
         p1 = poster(tl, out_dir / f"{stem}_poster.png", cmap=cmap, height=args.height)
         p2 = annotated(tl, out_dir / f"{stem}_annotated.png", title=album_label(album), cmap=cmap)
         print(f"Saved {p1}\n      {p2}")
+
+
+def render_average(args, album: dict, name: str, out_dir: Path, cmap: str) -> None:
+    width = args.width or 2000
+    cache = out_dir / f"{name}_average-{args.align}_{args.kind}_w{width}.npz"
+    if cache.exists() and not args.recompute:
+        print(f"Using cached average {cache.name} (--recompute to rebuild from the audio)")
+        avg = load_average_cache(cache)
+    else:
+        avg = build_average(list_tracks(album["path"]), kind=args.kind, align=args.align, width=width)
+        save_average_cache(avg, cache)
+    stem = f"{name}_average-{args.align}_{args.kind}_{cmap}"
+    p1 = poster(avg, out_dir / f"{stem}_poster.png", cmap=cmap, height=args.height)
+    p2 = annotated_average(avg, out_dir / f"{stem}_annotated.png", title=album_label(album), cmap=cmap)
+    print(f"Saved {p1}\n      {p2}")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -136,15 +169,21 @@ def main(argv: list[str] | None = None) -> None:
     r = sub.add_parser("render", help="Build the timeline and save the images")
     r.add_argument("albums", nargs="*")
     r.add_argument("--all", action="store_true", help="Every album in the config")
+    r.add_argument("--mode", choices=("timeline", "average"), default="timeline",
+                   help="timeline: the album song by song; average: the album's average song")
+    r.add_argument("--align", choices=("stretch", "start"), default="stretch",
+                   help="average only: stretch every song to the same length (A) or align them at the "
+                        "start and average while they play (B)")
     r.add_argument("--kind", choices=("mel", "stft"), default="mel")
-    r.add_argument("--width", type=int, default=6000, help="Image width in columns (0 = every frame)")
+    r.add_argument("--width", type=int, help="Image width in columns (timeline: 6000, 0 = every frame; "
+                                              "average: 2000)")
     r.add_argument("--height", type=int, default=1200, help="Poster height in pixels")
     r.add_argument("--cmap", help="Matplotlib colormap (default: the one in albums.yaml)")
     r.add_argument("--recompute", action="store_true", help="Ignore the cached timeline")
 
     args = p.parse_args(argv)
-    if getattr(args, "width", None) == 0:
-        args.width = None
+    if args.command == "render" and args.mode == "timeline":
+        args.width = 6000 if args.width is None else (args.width or None)
     cfg = load_config(args.config, args.root, args.out)
     {"tracks": cmd_tracks, "render": cmd_render}[args.command](args, cfg)
 

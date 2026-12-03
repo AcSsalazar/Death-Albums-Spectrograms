@@ -63,6 +63,25 @@ Each album gives two images:
 - **Annotated:** the same picture with time, frequency, song boundaries,
   song titles and a dB colour bar.
 
+## The average song
+
+The original idea of the project, now in
+[`album_average.ipynb`](album_average.ipynb): average every song of an album
+into one picture, the album's *average song*. Two ways to line the songs up,
+neither of which adds silence:
+
+- **Stretch (A):** every song is resampled to the same width, so the x axis
+  is the position inside the song (0–100 %). Every song weighs the same in
+  every column, at the cost of changing each song's timing.
+- **Start (B):** the songs start together and keep their real timing; each
+  moment averages only the songs still playing. Nothing is stretched, but
+  fewer songs take part towards the end (the annotated image shows how many).
+
+```bash
+python -m spectrogramator render 6 --mode average                 # A
+python -m spectrogramator render 6 --mode average --align start   # B
+```
+
 ## Usage
 
 ```bash
@@ -82,8 +101,10 @@ different colour map takes seconds and doesn't touch the audio again. Use
 
 | Option | Default | |
 |---|---|---|
+| `--mode` | `timeline` | `timeline` (song after song) or `average` (the average song) |
+| `--align` | `stretch` | average only: `stretch` (A) or `start` (B) |
 | `--kind` | `mel` | `mel` or `stft` |
-| `--width` | `6000` | image width in columns; `0` keeps every frame |
+| `--width` | `6000` / `2000` | columns (timeline / average); `0` keeps every frame in a timeline |
 | `--height` | `1200` | poster height in pixels |
 | `--cmap` | `twilight` | any [matplotlib colormap](https://matplotlib.org/stable/gallery/color/colormap_reference.html) |
 
@@ -95,8 +116,9 @@ different colour map takes seconds and doesn't touch the audio again. Use
 ## Status
 
 Work in progress. [`spectrogramator.ipynb`](spectrogramator.ipynb) is the
-original exploration (one averaged spectrogram per album); the
-`spectrogramator` package is the album-timeline version.
+original exploration; [`album_average.ipynb`](album_average.ipynb) continues
+the average-song idea, and the `spectrogramator` package builds both the album
+timeline and the average song.
 
 ## License
 
